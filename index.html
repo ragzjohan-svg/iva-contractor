@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>IVA Contractor</title>
+<meta name="theme-color" content="#111516">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="IVA Contractor">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{
+  --bg:#111516; --card:#1a1f21; --card2:#222829; --line:#2d3537; --text:#eef0ee; --mute:#9aa4a6;
+  --gold:#e4ce83; --gold2:#c9a227; --pink:#ff2d95; --ok:#4cc38a; --warn:#f0b43c; --bad:#ff6b6b;
+  --safe-b:env(safe-area-inset-bottom,0px); --safe-t:env(safe-area-inset-top,0px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-size:15px;line-height:1.45}
+body{min-height:100vh;padding-bottom:calc(76px + var(--safe-b))}
+body.nonav{padding-bottom:calc(24px + var(--safe-b))}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:var(--gold)}
+.hidden{display:none!important}
+
+/* top bar */
+#top{position:sticky;top:0;z-index:20;background:rgba(17,21,22,.96);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);
+  padding:calc(8px + var(--safe-t)) 14px 8px;display:flex;align-items:center;gap:10px}
+#top img{width:34px;height:34px;border-radius:8px}
+#top .ttl{font-weight:800;letter-spacing:.08em;text-transform:uppercase;font-size:13px;flex:1}
+#top .ttl small{display:block;color:var(--gold);font-weight:600;letter-spacing:.12em;font-size:10px}
+.badge{font-size:10px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;background:var(--pink);color:#fff;border-radius:6px;padding:3px 7px}
+.linkbtn{background:none;border:0;color:var(--gold);padding:8px 4px;cursor:pointer;font-weight:600;font-size:14px}
+
+main{max-width:720px;margin:0 auto;padding:14px 14px 0}
+h2{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);margin:22px 2px 10px;font-weight:800}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.muted{color:var(--mute)}
+.small{font-size:12.5px}
+.banner{width:100%;display:block;border-radius:14px;border:1px solid var(--line)}
+
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:10px 16px;border-radius:12px;border:1px solid var(--line);
+  background:var(--card2);color:var(--text);font-weight:700;cursor:pointer;text-decoration:none;text-align:center}
+.btn svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.btn.gold{background:linear-gradient(180deg,var(--gold),var(--gold2));color:#161200;border-color:transparent}
+.btn.wa{background:#1f8f4e;border-color:transparent;color:#fff}
+.btn.block{display:flex;width:100%}
+.btn.small{min-height:36px;padding:6px 12px;font-size:13px;border-radius:10px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.row>*{flex:1}
+
+/* forms */
+.in{width:100%;min-height:46px;padding:11px 13px;border-radius:12px;border:1px solid var(--line);background:#0e1213;font-size:16px}
+.in:focus{outline:2px solid var(--gold2);outline-offset:0;border-color:transparent}
+label.l{display:block;font-size:12px;color:var(--mute);margin:12px 2px 6px;letter-spacing:.04em}
+.err{color:var(--bad);font-size:13.5px;min-height:20px;margin-top:10px}
+.okmsg{color:var(--ok);font-size:13px}
+
+/* tiles */
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tile{display:flex;flex-direction:column;gap:8px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;
+  text-decoration:none;color:var(--text);min-height:92px;cursor:pointer;text-align:left}
+.tile svg{width:26px;height:26px;stroke:var(--gold);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tile b{font-size:14px;line-height:1.2}
+.tile span{font-size:12px;color:var(--mute);line-height:1.25}
+.tile:active{background:var(--card2)}
+
+/* nav */
+#nav{position:fixed;left:0;right:0;bottom:0;z-index:20;background:rgba(17,21,22,.97);backdrop-filter:blur(8px);border-top:1px solid var(--line);
+  display:flex;padding:6px 6px calc(6px + var(--safe-b))}
+#nav a{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 2px;color:var(--mute);text-decoration:none;font-size:11px;font-weight:700;letter-spacing:.04em;border-radius:10px}
+#nav a svg{width:23px;height:23px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#nav a.on{color:var(--gold)}
+
+/* chips, pills */
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;padding:7px 14px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--mute);font-weight:700;font-size:13px;cursor:pointer}
+.chip.on{background:var(--gold);color:#161200;border-color:transparent}
+.pill{display:inline-block;padding:3px 10px;border-radius:99px;font-size:11.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase}
+.s-New{background:#2c3335;color:#c9d1d3}.s-Contacted{background:#3a2f12;color:var(--warn)}.s-Won{background:#143525;color:var(--ok)}.s-Lost{background:#3b1c1c;color:var(--bad)}
+
+/* stats */
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+.stat .k{font-size:11px;color:var(--mute);letter-spacing:.04em}
+.stat .v{font-size:19px;font-weight:800;margin-top:3px}
+
+/* products */
+.photos{display:flex;gap:6px;overflow-x:auto;scroll-snap-type:x mandatory;margin:-14px -14px 12px;border-radius:14px 14px 0 0;background:#0e1213}
+.photos img{flex:none;width:88%;max-height:360px;object-fit:cover;scroll-snap-align:start;cursor:zoom-in;display:block}
+.photos.one img{width:100%}
+.ptxt{white-space:pre-wrap;word-wrap:break-word;font-size:14.5px;line-height:1.55}
+
+/* leads */
+.lead .top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.lead .prod{font-weight:800;font-size:15.5px}
+.kv{display:grid;grid-template-columns:96px 1fr;gap:4px 10px;margin-top:10px;font-size:13.5px}
+.kv .k{color:var(--mute)}
+.kv .v{word-wrap:break-word;white-space:pre-wrap}
+.notes{margin-top:10px;background:#0e1213;border-radius:10px;padding:8px 10px;font-size:12.5px;white-space:pre-wrap;color:#c9d1d3}
+.sel{min-height:40px;padding:6px 10px;border-radius:10px;border:1px solid var(--line);background:#0e1213;font-weight:700}
+
+/* sheet + lightbox + toast */
+.veil{position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:50;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--card);border-radius:18px 18px 0 0;border:1px solid var(--line);width:100%;max-width:560px;max-height:88vh;overflow:auto;padding:18px 16px calc(18px + var(--safe-b))}
+.sheet h3{margin:0 0 10px;font-size:17px}
+.sec{margin:12px 0;font-size:13.5px}
+.sec b{display:block;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--gold);margin-bottom:2px}
+.pre{background:#0e1213;border-radius:10px;padding:10px;white-space:pre-wrap;font-size:13px}
+#lightbox{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:12px}
+#lightbox img{max-width:100%;max-height:78vh;border-radius:8px}
+#toast{position:fixed;left:50%;bottom:calc(92px + var(--safe-b));transform:translateX(-50%);background:#f2f2ee;color:#111;padding:10px 16px;border-radius:12px;font-weight:700;font-size:13.5px;z-index:70;max-width:90%;text-align:center;box-shadow:0 6px 24px rgba(0,0,0,.5)}
+.spin{display:flex;justify-content:center;padding:34px 0;color:var(--mute)}
+.hint{background:#1d2418;border:1px solid #38482c;border-radius:14px;padding:12px 14px;font-size:13.5px;margin-top:14px}
+.lines div{padding:7px 0;border-bottom:1px solid var(--line);font-size:13.5px}
+.lines div:last-child{border:0}
+.ok{color:var(--ok)}.bad{color:var(--bad)}.warn{color:var(--warn)}
+</style>
+</head>
+<body class="nonav">
+<header id="top" class="hidden">
+  <img src="logo.jpg" alt="">
+  <div class="ttl">IVA Contractor<small id="who"></small></div>
+  <span id="roleBadge" class="badge hidden">Admin</span>
+  <button class="linkbtn" id="logoutBtn">Log out</button>
+</header>
+<main id="view"></main>
+<nav id="nav" class="hidden"></nav>
+<div id="toast" class="hidden"></div>
+<div id="layer"></div>
+
+<script>
+'use strict';
+/* ========== SETTINGS (public links only; no passwords or keys here) ========== */
+var API = 'https://script.google.com/macros/s/AKfycbxUlp9Vi9qrz9x8IR7JYw_bgWVqDouQCjKqUQ9fjThZPb8gb7e7P5rCD2cj9KgDUaEu/exec';
+var LINKS = {
+  photos: 'https://drive.google.com/drive/folders/1vafG1F9Mh3ruQbq1q5z_rZtpG-atUr4C?usp=drive_link',
+  training: 'https://youtu.be/yn0d6T77_ms?si=04ISE0SC8K6wzYsX',
+  lead: 'https://forms.gle/XWvvLwccb9sbeGKo8',
+  prospectus: 'https://script.google.com/macros/s/AKfycbwyUHgzH1IASjO-w5VMgQDYZav8Lge185C1RQOTWbfH1gmSyYWIkUtInKIOmXAi3m2J/exec?page=prospectus',
+  luanne: 'https://wa.me/27712246550',
+  johan: 'https://wa.me/27740478134'
+};
+var APP_VERSION = '1.0';
+
+/* ========== tiny helpers ========== */
+function h(tag, props) {
+  var e = document.createElement(tag);
+  if (props) Object.keys(props).forEach(function (k) {
+    var v = props[k];
+    if (v == null || v === false) return;
+    if (k === 'class') e.className = v;
+    else if (k === 'text') e.textContent = v;
+    else if (k === 'style') e.style.cssText = v;
+    else if (k.slice(0, 2) === 'on') e.addEventListener(k.slice(2), v);
+    else e.setAttribute(k, v === true ? '' : v);
+  });
+  for (var i = 2; i < arguments.length; i++) add(e, arguments[i]);
+  return e;
+}
+function add(e, c) {
+  if (c == null || c === false) return;
+  if (Array.isArray(c)) { c.forEach(function (x) { add(e, x); }); return; }
+  e.appendChild(c.nodeType ? c : document.createTextNode(String(c)));
+}
+function $(id) { return document.getElementById(id); }
+function clear(e) { while (e.firstChild) e.removeChild(e.firstChild); return e; }
+var ICONS = {
+  home: '<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/>',
+  box: '<path d="M3 7l9-4 9 4-9 4-9-4z"/><path d="M3 7v10l9 4 9-4V7"/><path d="M12 11v10"/>',
+  list: '<path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/>',
+  mega: '<path d="M3 11v3a1 1 0 001 1h3l8 4V6L7 10H4a1 1 0 00-1 1z"/><path d="M18 9a4 4 0 010 6"/>',
+  gear: '<circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 00-.1-1.2l2-1.5-2-3.4-2.3 1a7 7 0 00-2-1.2L14.2 3h-4l-.4 2.7a7 7 0 00-2 1.2l-2.3-1-2 3.4 2 1.5A7 7 0 005 12c0 .4 0 .8.1 1.2l-2 1.5 2 3.4 2.3-1a7 7 0 002 1.2l.4 2.7h4l.4-2.7a7 7 0 002-1.2l2.3 1 2-3.4-2-1.5c.1-.4.1-.8.1-1.2z"/>',
+  cam: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
+  play: '<circle cx="12" cy="12" r="9"/><path d="M10 8.5l6 3.5-6 3.5z"/>',
+  form: '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h7"/>',
+  dl: '<path d="M12 4v11"/><path d="M7 11l5 5 5-5"/><path d="M5 20h14"/>',
+  chat: '<path d="M4 5h16v11H9l-5 4z"/>',
+  back: '<path d="M4 21V9l8-6 8 6v12z"/><path d="M9 21v-7h6v7"/>'
+};
+function icon(n) { var s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.innerHTML = ICONS[n] || ''; return s; }
+
+var toastT = null;
+function toast(msg) {
+  var t = $('toast'); t.textContent = msg; t.classList.remove('hidden');
+  clearTimeout(toastT); toastT = setTimeout(function () { t.classList.add('hidden'); }, 2600);
+}
+function fmtDate(v) {
+  v = String(v == null ? '' : v);
+  if (!/^\d{4}-\d{2}-\d{2}T/.test(v)) return v;
+  var d = new Date(v); if (isNaN(d)) return v;
+  return d.toLocaleDateString('en-ZA', { day: 'numeric', month: 'short', year: 'numeric' }) + ' ' + d.toLocaleTimeString('en-ZA', { hour: '2-digit', minute: '2-digit' });
+}
+function money(n) { n = Number(n) || 0; return 'R ' + n.toLocaleString('en-ZA'); }
+function safeTel(s) { return String(s == null ? '' : s).replace(/[^0-9+]/g, ''); }
+function copyText(text) {
+  function done(ok) { toast(ok ? 'Copied' : 'Could not copy. Press and hold the text instead.'); }
+  function fallback() {
+    try {
+      var ta = h('textarea', { style: 'position:fixed;left:-9999px;top:0;opacity:0', readonly: true }); ta.value = text; document.body.appendChild(ta);
+      ta.focus(); ta.select(); ta.setSelectionRange(0, text.length);
+      var ok = document.execCommand('copy'); document.body.removeChild(ta); done(ok);
+    } catch (e) { done(false); }
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { done(true); }, fallback);
+  else fallback();
+}
+function store(k, v) { try { if (v == null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, v); } catch (e) {} }
+function stored(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }
+function keep(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }
+function kept(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+
+/* ========== session + API ========== */
+var S = { token: null, role: null, ic: '', name: '' };
+(function restore() {
+  try { var j = JSON.parse(stored('ivac') || 'null'); if (j && j.token && /^[0-9a-f]{64}$/.test(j.token)) S = j; } catch (e) {}
+})();
+function saveSession() { store('ivac', S.token ? JSON.stringify(S) : null); }
+function endSession(msg) {
+  S = { token: null, role: null, ic: '', name: '' }; saveSession();
+  if (msg) toast(msg);
+  location.hash = '#login'; route();
+}
+var expiredShown = false;
+function api(action, data) {
+  var body = JSON.stringify(Object.assign({ action: action, token: S.token }, data || {}));
+  var ctl = ('AbortController' in window) ? new AbortController() : null;
+  var to = setTimeout(function () { if (ctl) ctl.abort(); }, 50000);
+  return fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: body, redirect: 'follow', signal: ctl ? ctl.signal : undefined })
+    .then(function (r) { return r.json(); })
+    .then(function (j) {
+      clearTimeout(to);
+      if (j && j.expired && S.token) { if (!expiredShown) { expiredShown = true; setTimeout(function () { expiredShown = false; }, 3000); endSession('Your session ended. Please log in again.'); } }
+      return j || { success: false, error: 'No answer.' };
+    })
+    .catch(function () { clearTimeout(to); return { success: false, offline: true, error: 'No connection. Check your signal and try again.' }; });
+}
+
+/* ========== routing + shell ========== */
+var viewId = 0;
+var lastRoute = { key: '', t: 0 };
+function route() {
+  var r = (location.hash || '').replace(/^#/, '');
+  var logged = !!S.token;
+  if (!logged && r !== 'login' && r !== 'adminlogin') { r = 'login'; }
+  if (logged) {
+    if (S.role === 'A' && !/^admin/.test(r)) r = 'admin/leads';
+    if (S.role === 'C' && !/^(home|products|leads)$/.test(r)) r = 'home';
+  }
+  if (location.hash !== '#' + r) { history.replaceState(null, '', '#' + r); }
+  var key = r + '|' + (S.token || '');   // a login sets the hash AND calls route(): draw once, not twice
+  if (key === lastRoute.key && Date.now() - lastRoute.t < 400) return;
+  lastRoute = { key: key, t: Date.now() };
+  viewId++;
+  var id = viewId, v = clear($('view'));
+  window.scrollTo(0, 0);
+  shell(r);
+  if (r === 'login') return viewLogin(v);
+  if (r === 'adminlogin') return viewAdminLogin(v);
+  if (r === 'home') return viewHome(v, id);
+  if (r === 'products' || r === 'admin/products') return viewProducts(v, id);
+  if (r === 'leads') return viewLeads(v, id);
+  if (r === 'admin/leads') return viewAdminLeads(v, id);
+  if (r === 'admin/news') return viewAdminNews(v, id);
+  if (r === 'admin/tools') return viewAdminTools(v, id);
+  location.hash = '#login';
+}
+window.addEventListener('hashchange', route);
+
+function shell(r) {
+  var logged = !!S.token, top = $('top'), nav = $('nav');
+  top.classList.toggle('hidden', !logged);
+  nav.classList.toggle('hidden', !logged);
+  document.body.classList.toggle('nonav', !logged);
+  if (!logged) return;
+  $('who').textContent = S.name || S.ic || '';
+  $('roleBadge').classList.toggle('hidden', S.role !== 'A');
+  var items = S.role === 'A'
+    ? [['admin/leads', 'Leads', 'list'], ['admin/news', 'News', 'mega'], ['admin/products', 'Products', 'box'], ['admin/tools', 'Tools', 'gear']]
+    : [['home', 'Home', 'home'], ['products', 'Products', 'box'], ['leads', 'Back office', 'list']];
+  clear(nav);
+  items.forEach(function (it) { nav.appendChild(h('a', { href: '#' + it[0], class: r === it[0] ? 'on' : '' }, icon(it[2]), it[1])); });
+}
+$('logoutBtn').addEventListener('click', function () { endSession('Logged out'); });
+
+/* ========== login ========== */
+var installEvt = null;
+window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); installEvt = e; var b = $('installBtn'); if (b) b.classList.remove('hidden'); });
+function isStandalone() { return (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true; }
+function isIOS() { return /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); }
+function installBlock() {
+  if (isStandalone()) return null;
+  var box = h('div');
+  var btn = h('button', { class: 'btn gold block hidden', id: 'installBtn', onclick: function () { if (installEvt) { installEvt.prompt(); installEvt = null; btn.classList.add('hidden'); } } }, 'Install the app on this phone');
+  box.appendChild(btn);
+  if (installEvt) btn.classList.remove('hidden');
+  if (isIOS()) box.appendChild(h('div', { class: 'hint' }, h('b', { text: 'Put it on your home screen. ' }), 'Open this page in Safari, tap the Share button, then tap "Add to Home Screen".'));
+  else box.appendChild(h('div', { class: 'hint small muted', style: 'background:transparent;border-color:var(--line)' }, 'On Android: open the browser menu (three dots) and tap "Install app" or "Add to Home screen".'));
+  return box;
+}
+function viewLogin(v) {
+  var ic = h('input', { class: 'in', id: 'ic', placeholder: 'IC code, for example IVA01000', autocomplete: 'username', autocapitalize: 'characters', autocorrect: 'off', spellcheck: 'false', value: kept('ivac_ic') || '' });
+  var pw = h('input', { class: 'in', id: 'pw', type: 'password', placeholder: 'Password', autocomplete: 'current-password' });
+  var err = h('div', { class: 'err' });
+  var go = h('button', { class: 'btn gold block', style: 'margin-top:14px' }, 'Log in');
+  function submit() {
+    err.textContent = '';
+    var icv = ic.value.trim(), pwv = pw.value;
+    if (!icv || !pwv) { err.textContent = 'Please enter your IC code and password.'; return; }
+    go.disabled = true; go.textContent = 'Logging in...';
+    api('login', { ic: icv, password: pwv }).then(function (r) {
+      go.disabled = false; go.textContent = 'Log in';
+      if (r && r.success && r.token) {
+        keep('ivac_ic', icv.toUpperCase());
+        S = { token: r.token, role: 'C', ic: r.icCode || icv, name: r.name || r.icCode || icv }; saveSession();
+        pw.value = ''; location.hash = '#home'; route();
+      } else err.textContent = (r && (r.message || r.error)) || 'Login failed.';
+    });
+  }
+  go.addEventListener('click', submit);
+  pw.addEventListener('keydown', function (e) { if (e.key === 'Enter') submit(); });
+  ic.addEventListener('keydown', function (e) { if (e.key === 'Enter') pw.focus(); });
+  v.appendChild(h('img', { class: 'banner', src: 'banner.jpg', alt: 'IVA Marketing. Trucks. Trailers. Plant. Equipment. Results.' }));
+  v.appendChild(h('div', { class: 'card', style: 'margin-top:14px' },
+    h('div', { style: 'font-weight:800;font-size:18px' }, 'Contractor log in'),
+    h('label', { class: 'l', for: 'ic' }, 'IC code'), ic,
+    h('label', { class: 'l', for: 'pw' }, 'Password'), pw,
+    err, go,
+    h('div', { style: 'text-align:center;margin-top:12px' }, h('button', { class: 'linkbtn', onclick: function () { location.hash = '#adminlogin'; } }, 'Admin log in'))));
+  var ib = installBlock(); if (ib) v.appendChild(ib);
+  v.appendChild(h('div', { class: 'muted small', style: 'text-align:center;margin:16px 0' }, 'IVA Contractor ' + APP_VERSION));
+}
+function viewAdminLogin(v) {
+  var pw = h('input', { class: 'in', type: 'password', placeholder: 'Admin password', autocomplete: 'current-password' });
+  var err = h('div', { class: 'err' });
+  var go = h('button', { class: 'btn gold block', style: 'margin-top:14px' }, 'Log in');
+  function submit() {
+    err.textContent = '';
+    if (!pw.value) { err.textContent = 'Please enter the admin password.'; return; }
+    go.disabled = true; go.textContent = 'Logging in...';
+    api('adminLogin', { password: pw.value }).then(function (r) {
+      go.disabled = false; go.textContent = 'Log in';
+      if (r && r.success && r.token) { S = { token: r.token, role: 'A', ic: '', name: 'Admin' }; saveSession(); pw.value = ''; location.hash = '#admin/leads'; route(); }
+      else err.textContent = (r && (r.message || r.error)) || 'Login failed.';
+    });
+  }
+  go.addEventListener('click', submit);
+  pw.addEventListener('keydown', function (e) { if (e.key === 'Enter') submit(); });
+  v.appendChild(h('div', { class: 'card', style: 'margin-top:40px' },
+    h('div', { style: 'font-weight:800;font-size:18px' }, 'Admin log in'), pw, err, go,
+    h('div', { style: 'text-align:center;margin-top:12px' }, h('button', { class: 'linkbtn', onclick: function () { location.hash = '#login'; } }, 'Back to contractor log in'))));
+}
+
+/* ========== home ========== */
+function tile(icn, title, sub, href, onclick) {
+  var a = h('a', { class: 'tile', href: href || '#', target: href && /^https?:/.test(href) ? '_blank' : null, rel: 'noopener noreferrer' }, icon(icn), h('b', { text: title }), h('span', { text: sub }));
+  if (onclick) a.addEventListener('click', function (e) { e.preventDefault(); onclick(); });
+  return a;
+}
+function viewHome(v, id) {
+  v.appendChild(h('img', { class: 'banner', src: 'banner.jpg', alt: 'IVA Marketing' }));
+  v.appendChild(h('div', { class: 'row', style: 'margin-top:10px' },
+    h('a', { class: 'btn wa small', href: LINKS.luanne, target: '_blank', rel: 'noopener noreferrer' }, 'WhatsApp Luanne'),
+    h('a', { class: 'btn wa small', href: LINKS.johan, target: '_blank', rel: 'noopener noreferrer' }, 'WhatsApp Johan')));
+  v.appendChild(h('h2', { text: 'Welcome, ' + (S.name || S.ic) }));
+  var valBox = h('div'); v.appendChild(valBox);
+  var ann = h('div', { class: 'card' }, h('div', { class: 'muted' }, 'Loading announcements...'));
+  v.appendChild(h('h2', { text: 'Announcements' })); v.appendChild(ann);
+  v.appendChild(h('h2', { text: 'What do you need?' }));
+  v.appendChild(h('div', { class: 'tiles' },
+    tile('box', 'Products', 'Ads to copy and share', null, function () { location.hash = '#products'; }),
+    tile('list', 'Back office', 'Your leads and invoices', null, function () { location.hash = '#leads'; }),
+    tile('form', 'Register your lead', 'Opens the lead form', LINKS.lead),
+    tile('cam', 'Product photos', 'Opens the photo folders', LINKS.photos),
+    tile('play', 'Training video', 'How the portal works', LINKS.training),
+    tile('dl', 'Download prospectus', 'Full stock list', LINKS.prospectus)));
+  v.appendChild(h('a', { class: 'btn wa block', style: 'margin-top:12px', href: LINKS.johan + '?text=' + encodeURIComponent('Hi Johan, I need help with the IVA Contractor app.'), target: '_blank', rel: 'noopener noreferrer' }, icon('chat'), 'I need help'));
+  var ib = installBlock(); if (ib) v.appendChild(ib);
+
+  api('announcements').then(function (r) {
+    if (id !== viewId) return;
+    clear(ann);
+    var list = (r && r.announcements) || [];
+    if (!list.length) { ann.appendChild(h('div', { class: 'muted' }, r && r.offline ? r.error : 'No announcements right now.')); return; }
+    list.forEach(function (a, i) {
+      ann.appendChild(h('div', { style: 'padding:9px 0;' + (i ? 'border-top:1px solid var(--line)' : '') + (i > 2 ? ';display:none' : ''), 'data-more': i > 2 ? '1' : null },
+        h('div', { text: a.message }), h('div', { class: 'muted small', style: 'margin-top:3px', text: fmtDate(a.timestamp) })));
+    });
+    if (list.length > 3) {
+      var more = h('button', { class: 'linkbtn', style: 'margin-top:6px' }, 'Show all ' + list.length);
+      more.addEventListener('click', function () { ann.querySelectorAll('[data-more]').forEach(function (d) { d.style.display = 'block'; }); more.remove(); });
+      ann.appendChild(more);
+    }
+  });
+  api('valuationLink').then(function (r) {
+    if (id !== viewId || !r || !r.enabled || !r.link) return;
+    var inp = h('input', { class: 'in', readonly: true, value: r.link });
+    valBox.appendChild(h('div', { class: 'card' },
+      h('div', { style: 'font-weight:800' }, 'Your valuation link'),
+      h('div', { class: 'muted small', style: 'margin:4px 0 10px' }, 'Share this link with anyone who wants a free valuation. Valuations that come in through it are registered under your contractor code.'),
+      inp, h('button', { class: 'btn gold block', style: 'margin-top:10px', onclick: function () { copyText(r.link); } }, 'Copy valuation link')));
+  });
+}
+
+/* ========== products ========== */
+var CAT = {
+  Trucks: ['truck', 'volvo', 'scania', 'hino', 'powerstar', 'man ', 'freightliner', 'mercedes actros', 'iveco'],
+  Trailers: ['trailer', 'lowbed', 'flatbed', 'tanker', 'tri-axle', 'semi-trailer', 'side tipper'],
+  Machinery: ['excavator', 'tlb', 'skid steer', 'bobcat', 'crane', 'forklift', 'loader', 'bulldozer', 'compactor', 'grader', 'cat ', 'caterpillar']
+};
+function detectCat(t) {
+  t = String(t).toLowerCase();
+  for (var c in CAT) if (CAT[c].some(function (k) { return t.indexOf(k) !== -1; })) return c;
+  return 'Other';
+}
+function okPhoto(u) { return /^https:\/\/lh3\.googleusercontent\.com\/d\/[A-Za-z0-9_-]{20,}$/.test(String(u)); }
+function openLightbox(url) {
+  var box = h('div', { id: 'lightbox', onclick: function () { box.remove(); } },
+    h('img', { src: url, alt: '' }),
+    h('a', { class: 'btn small', href: url, target: '_blank', rel: 'noopener noreferrer', onclick: function (e) { e.stopPropagation(); } }, 'Open original (to save it)'),
+    h('div', { class: 'muted small' }, 'Tap anywhere to close'));
+  document.body.appendChild(box);
+}
+function viewProducts(v, id) {
+  var wrap = h('div', { class: 'spin' }, 'Loading products...');
+  var search = h('input', { class: 'in', type: 'search', placeholder: 'Search products...' });
+  var chips = h('div', { class: 'chips' });
+  var cat = 'All', all = [], info = h('div'), count = h('div', { class: 'muted small', style: 'margin:0 2px 10px' }), list = h('div');
+  ['All', 'Trucks', 'Trailers', 'Machinery', 'Other'].forEach(function (c) {
+    var b = h('button', { class: 'chip' + (c === 'All' ? ' on' : ''), onclick: function () { cat = c; chips.querySelectorAll('.chip').forEach(function (x) { x.classList.toggle('on', x.textContent === c); }); render(); } }, c);
+    chips.appendChild(b);
+  });
+  search.addEventListener('input', render);
+  v.appendChild(h('h2', { text: 'Products', style: 'margin-top:6px' }));
+  v.appendChild(info); v.appendChild(wrap);
+
+  function render() {
+    var q = search.value.toLowerCase().trim();
+    var rows = all.filter(function (p) { return (cat === 'All' || p.cat === cat) && (!q || p.text.toLowerCase().indexOf(q) !== -1); });
+    count.textContent = rows.length + ' of ' + all.length + ' products';
+    clear(list);
+    if (!rows.length) list.appendChild(h('div', { class: 'card muted', style: 'text-align:center' }, 'No products match your search.'));
+    rows.forEach(function (p) {
+      var card = h('div', { class: 'card', style: 'overflow:hidden' });
+      var ph = p.photos.filter(okPhoto);
+      if (ph.length) {
+        card.appendChild(h('div', { class: 'photos' + (ph.length === 1 ? ' one' : '') }, ph.map(function (u) {
+          return h('img', { src: u, loading: 'lazy', alt: '', referrerpolicy: 'no-referrer', onclick: function () { openLightbox(u); }, onerror: function () { this.style.display = 'none'; } });
+        })));
+      }
+      card.appendChild(h('div', { class: 'ptxt', text: p.text }));
+      card.appendChild(h('div', { class: 'muted small', style: 'margin:10px 0', text: p.posted ? 'Posted ' + p.posted : '' }));
+      var btns = h('div', { class: 'row' }, h('button', { class: 'btn gold', onclick: function () { copyText(p.text); } }, 'Copy ad text'));
+      if (navigator.share) btns.appendChild(h('button', { class: 'btn', onclick: function () { navigator.share({ text: p.text }).catch(function () {}); } }, 'Share'));
+      card.appendChild(btns);
+      list.appendChild(card);
+    });
+  }
+  function load() {
+    clear(info); clear(wrap); wrap.className = 'spin'; wrap.textContent = 'Loading products...';
+    api('products').then(function (r) {
+      if (id !== viewId) return;
+      clear(wrap); wrap.className = '';
+      if (!r || r.success === false) {
+        wrap.appendChild(h('div', { class: 'card' }, h('div', { class: r && r.offline ? '' : 'bad', text: (r && r.error) || 'Could not load products.' }), h('button', { class: 'btn block', style: 'margin-top:10px', onclick: load }, 'Try again')));
+        return;
+      }
+      if (r.hold) {
+        wrap.appendChild(h('div', { class: 'card', style: 'text-align:center;padding:26px 16px' },
+          h('div', { style: 'font-size:17px;font-weight:800' }, 'Products are being updated'),
+          h('div', { class: 'muted', style: 'margin:8px 0 14px' }, r.reason === 'unknown' ? 'We cannot show the list right now. Please try again in a few minutes.' : 'New products are being loaded. Back shortly.'),
+          h('button', { class: 'btn gold', onclick: load }, 'Check again')));
+        return;
+      }
+      if (r.adminView && r.siteStatus !== 'live') info.appendChild(h('div', { class: 'hint' }, 'Admin view: contractors cannot see these right now because the site status is "' + (r.siteStatus || 'unknown') + '".'));
+      all = (r.products || []).map(function (p) { p.cat = detectCat(p.text); return p; });
+      if (!all.length) { wrap.appendChild(h('div', { class: 'card muted', style: 'text-align:center' }, 'No products available right now.')); return; }
+      wrap.appendChild(search); wrap.appendChild(h('div', { style: 'height:10px' })); wrap.appendChild(chips); wrap.appendChild(count); wrap.appendChild(list);
+      render();
+    });
+  }
+  load();
+}
+
+/* ========== leads: contractor ========== */
+function findKey(o, re) { var ks = Object.keys(o); for (var i = 0; i < ks.length; i++) if (re.test(ks[i])) return ks[i]; return null; }
+function leadView(l) {
+  var kProduct = findKey(l, /choose the product/i), kClient = findKey(l, /^client name/i), kPhone = findKey(l, /client phone/i),
+      kAnswer = findKey(l, /^comments,/i), kTime = findKey(l, /^timestamp$/i), kStatus = findKey(l, /^status$/i),
+      kComm = findKey(l, /^commission amount$/i), kNotes = findKey(l, /^comments$/i), kInv = findKey(l, /^invoice status$/i), kIc = findKey(l, /^ic code$/i);
+  var known = [kProduct, kClient, kPhone, kAnswer, kTime, kStatus, kComm, kNotes, kInv, kIc, 'rowNumber'];
+  var extras = Object.keys(l).filter(function (k) { return known.indexOf(k) === -1 && String(l[k] == null ? '' : l[k]).trim() !== ''; });
+  function g(k) { return k ? String(l[k] == null ? '' : l[k]) : ''; }
+  return { row: Number(l.rowNumber), product: g(kProduct) || '(no product chosen)', client: g(kClient), phone: g(kPhone), answer: g(kAnswer), time: fmtDate(g(kTime)),
+           status: g(kStatus) || 'New', commission: kComm ? Number(l[kComm]) || 0 : 0, notes: g(kNotes), invoice: g(kInv).trim(), ic: g(kIc),
+           extras: extras.map(function (k) { return [k, String(l[k])]; }) };
+}
+function statusPill(s) { return h('span', { class: 'pill s-' + (/^(New|Contacted|Won|Lost)$/.test(s) ? s : 'New'), text: s }); }
+function kvRows(pairs) {
+  var g = h('div', { class: 'kv' });
+  pairs.forEach(function (p) { if (p[1] === '' || p[1] == null) return; g.appendChild(h('div', { class: 'k', text: p[0] })); g.appendChild(typeof p[1] === 'object' ? p[1] : h('div', { class: 'v', text: p[1] })); });
+  return g;
+}
+function viewLeads(v, id) {
+  var body = h('div', { class: 'spin' }, 'Loading your leads...');
+  v.appendChild(h('h2', { text: 'Back office', style: 'margin-top:6px' })); v.appendChild(body);
+  var filter = 'All';
+  function load() {
+    clear(body); body.className = 'spin'; body.textContent = 'Loading your leads...';
+    api('leads').then(function (r) {
+      if (id !== viewId) return;
+      clear(body); body.className = '';
+      if (!r || r.error || r.success === false) { body.appendChild(h('div', { class: 'card' }, h('div', { class: r && r.offline ? '' : 'bad', text: (r && r.error) || 'Could not load your leads.' }), h('button', { class: 'btn block', style: 'margin-top:10px', onclick: load }, 'Try again'))); return; }
+      var leads = (r.leads || []).map(leadView);
+      body.appendChild(h('div', { class: 'stats' },
+        h('div', { class: 'stat' }, h('div', { class: 'k' }, 'Leads won'), h('div', { class: 'v', text: String(r.wonCount || 0) })),
+        h('div', { class: 'stat' }, h('div', { class: 'k' }, 'Commission earned'), h('div', { class: 'v', text: money(r.totalCommission) })),
+        h('div', { class: 'stat' }, h('div', { class: 'k' }, 'Leads submitted'), h('div', { class: 'v', text: String(leads.length) }))));
+      var pipe = r.pipelineByStatus || {}, pk = Object.keys(pipe);
+      var pc = h('div', { class: 'card' }, h('div', { style: 'display:flex;justify-content:space-between;align-items:baseline' }, h('b', {}, 'Your pipeline (pending leads)'), h('b', { style: 'color:var(--gold)', text: money(r.totalPipelinePotential) })));
+      if (!pk.length) pc.appendChild(h('div', { class: 'muted small', style: 'margin-top:6px' }, 'No pending leads right now. Nice and clear!'));
+      else pc.appendChild(h('div', { class: 'row', style: 'margin-top:8px' }, pk.map(function (k) { return h('div', { class: 'pill s-New', style: 'text-transform:none;flex:none', text: k + ': ' + pipe[k].count + ' lead' + (pipe[k].count !== 1 ? 's' : '') + ' · ' + money(pipe[k].potential) }); })));
+      body.appendChild(pc);
+      var chips = h('div', { class: 'chips' }), list = h('div');
+      ['All', 'New', 'Contacted', 'Won', 'Lost'].forEach(function (c) {
+        chips.appendChild(h('button', { class: 'chip' + (c === 'All' ? ' on' : ''), onclick: function () { filter = c; chips.querySelectorAll('.chip').forEach(function (x) { x.classList.toggle('on', x.textContent === c); }); draw(); } }, c));
+      });
+      body.appendChild(chips); body.appendChild(list);
+      function draw() {
+        clear(list);
+        var rows = leads.filter(function (l) { return filter === 'All' || l.status === filter; });
+        if (!rows.length) list.appendChild(h('div', { class: 'card muted', style: 'text-align:center' }, leads.length ? 'No leads with that status.' : 'No leads found for your IC code yet.'));
+        rows.forEach(function (l) {
+          var card = h('div', { class: 'card lead' }, h('div', { class: 'top' }, h('div', { class: 'prod', text: l.product }), statusPill(l.status)));
+          var phoneEl = l.phone ? h('a', { href: 'tel:' + safeTel(l.phone), text: l.phone }) : '';
+          card.appendChild(kvRows([['Client', l.client], ['Phone', phoneEl], ['Client answer', l.answer], ['Registered', l.time], ['Commission', l.commission > 0 ? money(l.commission) : '']].concat(l.extras)));
+          if (l.notes.trim()) card.appendChild(h('div', { class: 'notes', text: l.notes }));
+          if (l.invoice) card.appendChild(h('button', { class: 'btn block small', style: 'margin-top:12px', disabled: true }, 'Already invoiced'));
+          else if (l.status.toLowerCase() === 'won') card.appendChild(h('button', { class: 'btn gold block', style: 'margin-top:12px', onclick: function () { openInvoice(l.row, load); } }, 'Invoice'));
+          list.appendChild(card);
+        });
+      }
+      draw();
+    });
+  }
+  load();
+}
+function closeSheet() { clear($('layer')); }
+function openInvoice(row, after) {
+  var sheet = h('div', { class: 'sheet' }, h('div', { class: 'muted' }, 'Loading invoice details...'));
+  var veil = h('div', { class: 'veil' }, sheet);
+  veil.addEventListener('click', function (e) { if (e.target === veil) closeSheet(); });
+  clear($('layer')).appendChild(veil);
+  api('invoicePreview', { row: row }).then(function (p) {
+    clear(sheet);
+    if (!p || p.error) {
+      sheet.appendChild(h('h3', {}, 'Unable to generate invoice')); sheet.appendChild(h('div', { class: 'bad', text: (p && p.error) || 'Please try again.' }));
+      sheet.appendChild(h('button', { class: 'btn block', style: 'margin-top:14px', onclick: closeSheet }, 'Close')); return;
+    }
+    function sec(t, c) { return h('div', { class: 'sec' }, h('b', { text: t }), c); }
+    var chk = h('input', { type: 'checkbox', id: 'inv-ok', style: 'width:22px;height:22px;margin-top:2px' });
+    var go = h('button', { class: 'btn gold', disabled: true }, 'Confirm & generate invoice');
+    chk.addEventListener('change', function () { go.disabled = !chk.checked; });
+    var err = h('div', { class: 'err' });
+    go.addEventListener('click', function () {
+      go.disabled = true; go.textContent = 'Generating...'; err.textContent = '';
+      api('invoiceConfirm', { row: row }).then(function (r) {
+        if (r && r.success) {
+          clear(sheet); sheet.appendChild(h('h3', {}, 'Invoice sent')); sheet.appendChild(h('div', { text: 'Invoice ' + r.invoiceNumber + ' has been generated and sent. Thank you.' }));
+          sheet.appendChild(h('button', { class: 'btn gold block', style: 'margin-top:14px', onclick: function () { closeSheet(); after(); } }, 'Done'));
+        } else { err.textContent = (r && (r.message || r.error)) || 'Could not generate the invoice.'; go.disabled = !chk.checked; go.textContent = 'Confirm & generate invoice'; }
+      });
+    });
+    sheet.appendChild(h('h3', { text: 'Review invoice ' + p.invoiceNumber }));
+    sheet.appendChild(sec('Billed by', h('div', { text: p.contractorName + '\nID number: ' + p.idNumber + '\nContractor code: ' + p.icCode, style: 'white-space:pre-wrap' })));
+    sheet.appendChild(sec('Billed to', h('div', { text: p.businessName + '\n' + p.businessEmail + '\nEnterprise number: ' + p.businessEnterpriseNumber, style: 'white-space:pre-wrap' })));
+    sheet.appendChild(sec('Service rendered', h('div', { text: 'Marketing services (lead referral)' })));
+    sheet.appendChild(sec('Lead details', h('div', { class: 'pre', text: p.leadSummary })));
+    sheet.appendChild(sec('Total due', h('div', { style: 'font-size:20px;font-weight:800', text: money(p.commissionAmount) })));
+    sheet.appendChild(sec('Banking details', h('div', { style: 'white-space:pre-wrap', text: p.bankName + '\nAccount holder: ' + p.accountHolder + '\nAccount number: ' + p.accountNumber + '\nAccount type: ' + p.accountType + '\nBranch code: ' + p.branchCode })));
+    sheet.appendChild(h('label', { style: 'display:flex;gap:10px;align-items:flex-start;margin:14px 0;font-size:13.5px' }, chk, h('span', {}, 'I have reviewed this invoice and confirm the details are correct to my knowledge.')));
+    sheet.appendChild(err);
+    sheet.appendChild(h('div', { class: 'row' }, h('button', { class: 'btn', onclick: closeSheet }, 'Cancel'), go));
+  });
+}
+
+/* ========== admin: leads ========== */
+function viewAdminLeads(v, id) {
+  var body = h('div', { class: 'spin' }, 'Loading all leads...');
+  v.appendChild(h('h2', { text: 'All leads', style: 'margin-top:6px' })); v.appendChild(body);
+  function load() {
+    clear(body); body.className = 'spin'; body.textContent = 'Loading all leads...';
+    api('adminLeads').then(function (r) {
+      if (id !== viewId) return;
+      clear(body); body.className = '';
+      if (!r || r.error || r.success === false) { body.appendChild(h('div', { class: 'card' }, h('div', { class: r && r.offline ? '' : 'bad', text: (r && r.error) || 'Could not load the leads.' }), h('button', { class: 'btn block', style: 'margin-top:10px', onclick: load }, 'Try again'))); return; }
+      var opts = r.statusOptions || ['New', 'Contacted', 'Won', 'Lost'];
+      var leads = (r.leads || []).map(leadView), filter = 'All';
+      var search = h('input', { class: 'in', type: 'search', placeholder: 'Search client, product, IC code...' });
+      var chips = h('div', { class: 'chips' }), count = h('div', { class: 'muted small', style: 'margin:0 2px 10px' }), list = h('div');
+      ['All'].concat(opts).forEach(function (c) {
+        chips.appendChild(h('button', { class: 'chip' + (c === 'All' ? ' on' : ''), onclick: function () { filter = c; chips.querySelectorAll('.chip').forEach(function (x) { x.classList.toggle('on', x.textContent === c); }); draw(); } }, c));
+      });
+      body.appendChild(search); body.appendChild(h('div', { style: 'height:10px' })); body.appendChild(chips); body.appendChild(count); body.appendChild(list);
+      search.addEventListener('input', draw);
+      function draw() {
+        var q = search.value.toLowerCase().trim();
+        var rows = leads.filter(function (l) { return (filter === 'All' || l.status === filter) && (!q || (l.client + ' ' + l.product + ' ' + l.ic + ' ' + l.phone).toLowerCase().indexOf(q) !== -1); });
+        count.textContent = rows.length + ' of ' + leads.length + ' leads';
+        clear(list);
+        if (!rows.length) list.appendChild(h('div', { class: 'card muted', style: 'text-align:center' }, 'No leads found.'));
+        rows.forEach(function (l) { list.appendChild(adminLeadCard(l, opts, draw)); });
+      }
+      draw();
+    });
+  }
+  load();
+}
+function adminLeadCard(l, opts, redraw) {
+  var card = h('div', { class: 'card lead' });
+  var tick = h('span', { class: 'okmsg', style: 'margin-left:8px' });
+  function flash(t) { tick.textContent = t || 'Saved'; setTimeout(function () { tick.textContent = ''; }, 1800); }
+  card.appendChild(h('div', { class: 'top' }, h('div', { class: 'prod', text: l.product }), statusPill(l.status)));
+  card.appendChild(kvRows([['IC code', l.ic], ['Client', l.client], ['Phone', l.phone ? h('a', { href: 'tel:' + safeTel(l.phone), text: l.phone }) : ''], ['Client answer', l.answer], ['Registered', l.time], ['Invoice', l.invoice]].concat(l.extras)));
+  var sel = h('select', { class: 'sel' }, opts.map(function (o) { return h('option', { value: o, selected: o === l.status ? true : null, text: o }); }));
+  sel.addEventListener('change', function () {
+    sel.disabled = true;
+    api('setStatus', { row: l.row, status: sel.value }).then(function (r) {
+      sel.disabled = false;
+      if (r && r.success) { l.status = sel.value; flash('Status saved'); redrawPill(); } else { sel.value = l.status; toast((r && (r.message || r.error)) || 'Could not save.'); }
+    });
+  });
+  function redrawPill() { var old = card.querySelector('.pill'); if (old) old.replaceWith(statusPill(l.status)); }
+  var com = h('input', { class: 'in', type: 'number', inputmode: 'decimal', min: '0', step: '0.01', value: String(l.commission || 0), style: 'width:130px;min-height:40px' });
+  var saveC = h('button', { class: 'btn small', onclick: function () {
+    saveC.disabled = true;
+    api('setCommission', { row: l.row, amount: com.value }).then(function (r) { saveC.disabled = false; if (r && r.success) { l.commission = Number(com.value) || 0; flash('Commission saved'); } else toast((r && (r.message || r.error)) || 'Could not save.'); });
+  } }, 'Save');
+  card.appendChild(h('div', { class: 'row', style: 'align-items:center;margin-top:12px;gap:8px' }, h('div', { style: 'flex:none' }, sel), h('div', { style: 'flex:none;display:flex;gap:6px;align-items:center' }, h('span', { class: 'muted small' }, 'R'), com, saveC), tick));
+  var notes = h('div', { class: 'notes' + (l.notes.trim() ? '' : ' hidden'), text: l.notes });
+  var inp = h('input', { class: 'in', placeholder: 'Add a follow-up note...', style: 'min-height:40px' });
+  var addB = h('button', { class: 'btn small', onclick: function () {
+    var t = inp.value.trim(); if (!t) return;
+    addB.disabled = true;
+    api('addComment', { row: l.row, text: t }).then(function (r) {
+      addB.disabled = false;
+      if (r && r.success) { l.notes = r.updatedComments; notes.textContent = l.notes; notes.classList.remove('hidden'); inp.value = ''; flash('Note added'); } else toast((r && (r.message || r.error)) || 'Could not add the note.');
+    });
+  } }, 'Add');
+  card.appendChild(notes);
+  card.appendChild(h('div', { class: 'row', style: 'margin-top:10px;gap:8px' }, h('div', { style: 'flex:3' }, inp), h('div', { style: 'flex:none' }, addB)));
+  return card;
+}
+
+/* ========== admin: news (announcements) ========== */
+function viewAdminNews(v, id) {
+  var ta = h('textarea', { class: 'in', rows: '3', placeholder: 'Write a new announcement for all contractors...', maxlength: '1000' });
+  var list = h('div', { class: 'card' }, h('div', { class: 'muted' }, 'Loading...'));
+  var post = h('button', { class: 'btn gold block', style: 'margin-top:10px' }, 'Post announcement');
+  v.appendChild(h('h2', { text: 'Announcements', style: 'margin-top:6px' }));
+  v.appendChild(h('div', { class: 'card' }, ta, post)); v.appendChild(list);
+  function load() {
+    api('announcements').then(function (r) {
+      if (id !== viewId) return;
+      clear(list);
+      var a = (r && r.announcements) || [];
+      if (!a.length) { list.appendChild(h('div', { class: 'muted' }, 'No announcements posted yet.')); return; }
+      a.forEach(function (x, i) {
+        var del = h('button', { class: 'linkbtn', style: 'color:var(--bad)' }, 'Delete'), armed = false;
+        del.addEventListener('click', function () {
+          if (!armed) { armed = true; del.textContent = 'Sure? Tap again'; setTimeout(function () { armed = false; del.textContent = 'Delete'; }, 3000); return; }
+          del.disabled = true;
+          api('deleteAnnouncement', { row: x.rowNumber }).then(function (r2) { if (r2 && r2.success) { toast('Deleted'); load(); } else { del.disabled = false; toast((r2 && (r2.message || r2.error)) || 'Could not delete.'); } });
+        });
+        list.appendChild(h('div', { style: 'padding:9px 0;' + (i ? 'border-top:1px solid var(--line)' : '') }, h('div', { text: x.message }),
+          h('div', { style: 'display:flex;justify-content:space-between;align-items:center' }, h('span', { class: 'muted small', text: fmtDate(x.timestamp) }), del)));
+      });
+    });
+  }
+  post.addEventListener('click', function () {
+    var t = ta.value.trim(); if (!t) return;
+    post.disabled = true;
+    api('postAnnouncement', { text: t }).then(function (r) { post.disabled = false; if (r && r.success) { ta.value = ''; toast('Posted'); load(); } else toast((r && (r.message || r.error)) || 'Could not post.'); });
+  });
+  load();
+}
+
+/* ========== admin: tools (valuation switch + app check) ========== */
+function viewAdminTools(v, id) {
+  v.appendChild(h('h2', { text: 'Valuation links', style: 'margin-top:6px' }));
+  var vs = h('div', { class: 'card' }, h('div', { class: 'muted' }, 'Loading...')); v.appendChild(vs);
+  function renderSwitch(on) {
+    clear(vs);
+    vs.appendChild(h('div', {}, 'Status: ', h('span', { class: 'pill ' + (on ? 's-Won' : 's-Lost'), text: on ? 'ON' : 'OFF' })));
+    vs.appendChild(h('div', { class: 'muted small', style: 'margin:8px 0 12px' }, on ? 'Contractors can see and copy their valuation link, and valuations come in through contractor links.' : 'Contractor valuation links are closed and contractors cannot see the link button.'));
+    vs.appendChild(h('button', { class: 'btn gold block', onclick: function () {
+      if (!confirm(on ? 'Turn valuation links OFF? Contractor links will stop accepting valuations.' : 'Turn valuation links ON? Contractors will be able to copy their link.')) return;
+      api('valuationSwitchSet', { on: !on }).then(function (r) { if (r && r.success) renderSwitch(r.on); else toast((r && (r.message || r.error)) || 'Could not change it.'); });
+    } }, on ? 'Turn valuation links OFF' : 'Turn valuation links ON'));
+  }
+  api('valuationSwitchGet').then(function (r) { if (id !== viewId) return; if (r && r.success) renderSwitch(r.on); else { clear(vs); vs.appendChild(h('div', { class: 'bad' }, 'Could not load the valuation switch.')); } });
+
+  v.appendChild(h('h2', { text: 'App check' }));
+  var out = h('div', { class: 'card lines' }, h('div', { class: 'muted' }, 'Tap the button to check that everything is connected.'));
+  var run = h('button', { class: 'btn block', style: 'margin-bottom:12px' }, 'Run app check');
+  v.appendChild(run); v.appendChild(out);
+  run.addEventListener('click', function () {
+    run.disabled = true; clear(out);
+    function line(ok, text) { out.appendChild(h('div', { class: ok === true ? 'ok' : (ok === 'warn' ? 'warn' : 'bad'), text: (ok === true ? 'OK   ' : ok === 'warn' ? 'WARN ' : 'FAIL ') + text })); }
+    line(true, 'App version ' + APP_VERSION + (isStandalone() ? ', installed on this phone' : ', running in the browser'));
+    api('ping').then(function (r) {
+      line(r && r.success === true, r && r.success ? 'Portal answers (' + r.app + ' ' + r.version + ')' : 'Portal does not answer: ' + ((r && r.error) || ''));
+      return api('products');
+    }).then(function (r) {
+      if (r && r.success) line(r.siteStatus === 'live' ? true : 'warn', 'Products read (' + (r.products || []).length + ' active). Jarvis site status: ' + (r.siteStatus || 'unknown') + (r.siteStatus === 'live' ? '' : ' (contractors see "back shortly")'));
+      else line(false, 'Products: ' + ((r && r.error) || 'failed'));
+      return api('announcements');
+    }).then(function (r) {
+      line(r && !r.error && Array.isArray(r.announcements), 'Announcements read');
+      return api('adminLeads');
+    }).then(function (r) {
+      line(r && !r.error && Array.isArray(r.leads), 'Leads read (' + ((r && r.leads) ? r.leads.length : 0) + ')');
+      return api('valuationSwitchGet');
+    }).then(function (r) {
+      line(r && r.success === true, 'Valuation switch read');
+      line(true, 'Check finished');
+      run.disabled = false;
+    });
+  });
+}
+
+/* ========== start ========== */
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+}
+route();
+</script>
+</body>
+</html>
