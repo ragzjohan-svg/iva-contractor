@@ -93,8 +93,10 @@ label.l{display:block;font-size:12px;color:var(--mute);margin:12px 2px 6px;lette
 
 /* products */
 .photos{display:flex;gap:6px;overflow-x:auto;scroll-snap-type:x mandatory;margin:-14px -14px 12px;border-radius:14px 14px 0 0;background:#0e1213}
-.photos img{flex:none;width:88%;max-height:360px;object-fit:cover;scroll-snap-align:start;cursor:zoom-in;display:block}
-.photos.one img{width:100%}
+.photos .ph{flex:none;width:88%;position:relative;scroll-snap-align:start}
+.photos.one .ph{width:100%}
+.photos img{width:100%;max-height:360px;object-fit:cover;cursor:zoom-in;display:block}
+.photos .dl{position:absolute;right:10px;bottom:10px;min-height:38px;padding:7px 13px;font-size:13px;border-radius:99px;background:rgba(17,21,22,.88);border:1px solid var(--gold2);color:var(--gold);box-shadow:0 2px 10px rgba(0,0,0,.5)}
 .ptxt{white-space:pre-wrap;word-wrap:break-word;font-size:14.5px;line-height:1.55}
 
 /* leads */
@@ -147,7 +149,7 @@ var LINKS = {
   luanne: 'https://wa.me/27712246550',
   johan: 'https://wa.me/27740478134'
 };
-var APP_VERSION = '1.0';
+var APP_VERSION = '1.1';
 
 /* ========== tiny helpers ========== */
 function h(tag, props) {
@@ -420,10 +422,35 @@ function detectCat(t) {
   return 'Other';
 }
 function okPhoto(u) { return /^https:\/\/lh3\.googleusercontent\.com\/d\/[A-Za-z0-9_-]{20,}$/.test(String(u)); }
+var dlCount = 0;
+function downloadPoster(url, btn) {
+  var label = btn ? btn.textContent : '';
+  function busy(on) { if (btn) { btn.disabled = on; btn.textContent = on ? 'Preparing...' : label; } }
+  function fallback() { busy(false); window.open(url, '_blank', 'noopener'); toast('Press and hold the picture, then choose Save image.'); }
+  function getBlob(u) { return fetch(u, { mode: 'cors' }).then(function (r) { if (!r.ok) throw new Error('x'); return r.blob(); }); }
+  busy(true);
+  getBlob(url + '=s0').catch(function () { return getBlob(url); }).then(function (blob) {
+    if (!blob || !blob.size || !/^image\//.test(blob.type)) throw new Error('not an image');
+    var ext = /png/.test(blob.type) ? 'png' : (/webp/.test(blob.type) ? 'webp' : 'jpg');
+    var name = 'IVA-poster-' + (++dlCount) + '-' + Date.now().toString(36).slice(-4) + '.' + ext;
+    var file = null;
+    try { file = new File([blob], name, { type: blob.type }); } catch (e) {}
+    if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+      return navigator.share({ files: [file] }).then(function () { busy(false); }, function (e) {
+        busy(false); if (e && e.name !== 'AbortError') fallback();
+      });
+    }
+    var a = h('a', { href: URL.createObjectURL(blob), download: name, style: 'display:none' });
+    document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+    busy(false); toast('Poster downloaded');
+  }).catch(fallback);
+}
 function openLightbox(url) {
   var box = h('div', { id: 'lightbox', onclick: function () { box.remove(); } },
     h('img', { src: url, alt: '' }),
-    h('a', { class: 'btn small', href: url, target: '_blank', rel: 'noopener noreferrer', onclick: function (e) { e.stopPropagation(); } }, 'Open original (to save it)'),
+    h('button', { class: 'btn gold', onclick: function (e) { e.stopPropagation(); downloadPoster(url, e.currentTarget); } }, icon('dl'), 'Download poster'),
+    h('a', { class: 'btn small', href: url, target: '_blank', rel: 'noopener noreferrer', onclick: function (e) { e.stopPropagation(); } }, 'Open original'),
     h('div', { class: 'muted small' }, 'Tap anywhere to close'));
   document.body.appendChild(box);
 }
@@ -451,7 +478,10 @@ function viewProducts(v, id) {
       var ph = p.photos.filter(okPhoto);
       if (ph.length) {
         card.appendChild(h('div', { class: 'photos' + (ph.length === 1 ? ' one' : '') }, ph.map(function (u) {
-          return h('img', { src: u, loading: 'lazy', alt: '', referrerpolicy: 'no-referrer', onclick: function () { openLightbox(u); }, onerror: function () { this.style.display = 'none'; } });
+          var wrap = h('div', { class: 'ph' });
+          wrap.appendChild(h('img', { src: u, loading: 'lazy', alt: '', referrerpolicy: 'no-referrer', onclick: function () { openLightbox(u); }, onerror: function () { wrap.style.display = 'none'; } }));
+          wrap.appendChild(h('button', { class: 'btn dl', onclick: function (e) { downloadPoster(u, e.currentTarget); } }, icon('dl'), 'Download'));
+          return wrap;
         })));
       }
       card.appendChild(h('div', { class: 'ptxt', text: p.text }));
