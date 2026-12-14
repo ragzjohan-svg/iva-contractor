@@ -1,6 +1,6 @@
 // IVA Contractor: keeps the app shell (not any data) so the app opens fast. Data always comes live from the portal.
 // Change VERSION whenever a file of the app changes, so phones pick up the new files.
-var VERSION = 'ivac-1.0';
+var VERSION = 'ivac-1.1';
 var SHELL = ['./', 'index.html', 'banner.jpg', 'logo.jpg', 'icon-192.png', 'manifest.webmanifest'];
 
 self.addEventListener('install', function (e) {
