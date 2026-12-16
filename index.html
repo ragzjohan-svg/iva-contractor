@@ -149,7 +149,7 @@ var LINKS = {
   luanne: 'https://wa.me/27712246550',
   johan: 'https://wa.me/27740478134'
 };
-var APP_VERSION = '1.2';
+var APP_VERSION = '1.3';
 
 /* ========== tiny helpers ========== */
 function h(tag, props) {
@@ -200,6 +200,19 @@ function fmtDate(v) {
   return d.toLocaleDateString('en-ZA', { day: 'numeric', month: 'short', year: 'numeric' }) + ' ' + d.toLocaleTimeString('en-ZA', { hour: '2-digit', minute: '2-digit' });
 }
 function money(n) { n = Number(n) || 0; return 'R ' + n.toLocaleString('en-ZA'); }
+function waNumber(s) {
+  var d = String(s == null ? '' : s).replace(/[^0-9]/g, '');
+  if (/^00/.test(d)) d = d.slice(2);
+  else if (/^0[1-9]/.test(d)) d = '27' + d.slice(1);
+  return d.length >= 10 && d.length <= 15 ? d : '';
+}
+function phoneCell(phone) {
+  if (!phone) return '';
+  var wa = waNumber(phone);
+  return h('div', { style: 'display:flex;gap:10px;align-items:center;flex-wrap:wrap' },
+    h('a', { href: 'tel:' + safeTel(phone), text: phone }),
+    wa ? h('a', { class: 'btn wa small', href: 'https://wa.me/' + wa, target: '_blank', rel: 'noopener noreferrer', style: 'min-height:34px;padding:4px 12px' }, icon('chat'), 'WhatsApp') : '');
+}
 function safeTel(s) { return String(s == null ? '' : s).replace(/[^0-9+]/g, ''); }
 function copyText(text) {
   function done(ok) { toast(ok ? 'Copied' : 'Could not copy. Press and hold the text instead.'); }
@@ -657,7 +670,7 @@ function adminLeadCard(l, opts, redraw) {
   var tick = h('span', { class: 'okmsg', style: 'margin-left:8px' });
   function flash(t) { tick.textContent = t || 'Saved'; setTimeout(function () { tick.textContent = ''; }, 1800); }
   card.appendChild(h('div', { class: 'top' }, h('div', { class: 'prod', text: l.product }), statusPill(l.status)));
-  card.appendChild(kvRows([['IC code', l.ic], ['Client', l.client], ['Phone', l.phone ? h('a', { href: 'tel:' + safeTel(l.phone), text: l.phone }) : ''], ['Client answer', l.answer], ['Registered', l.time], ['Invoice', l.invoice]].concat(l.extras)));
+  card.appendChild(kvRows([['IC code', l.ic], ['Client', l.client], ['Phone', phoneCell(l.phone)], ['Client answer', l.answer], ['Registered', l.time], ['Invoice', l.invoice]].concat(l.extras)));
   var sel = h('select', { class: 'sel' }, opts.map(function (o) { return h('option', { value: o, selected: o === l.status ? true : null, text: o }); }));
   sel.addEventListener('change', function () {
     sel.disabled = true;
