@@ -125,6 +125,16 @@ label.l{display:block;font-size:12px;color:var(--mute);margin:12px 2px 6px;lette
 .lines div{padding:7px 0;border-bottom:1px solid var(--line);font-size:13.5px}
 .lines div:last-child{border:0}
 .ok{color:var(--ok)}.bad{color:var(--bad)}.warn{color:var(--warn)}
+
+/* register a lead */
+.pickbox{max-height:230px;overflow:auto;border:1px solid var(--line);border-radius:12px;background:#0e1213;margin-top:8px}
+.opt{padding:11px 12px;border-bottom:1px solid var(--line);font-size:14px;cursor:pointer;word-break:break-word}
+.opt:last-child{border:0}
+.opt:active{background:var(--card2)}
+.opt.on{background:#143525;color:var(--ok);font-weight:700}
+.chosen{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:14px;word-break:break-word}
+.chosen.picked{border-color:var(--ok);color:var(--ok);font-weight:700}
+.none{padding:12px;font-size:13.5px;color:var(--mute)}
 </style>
 </head>
 <body class="nonav">
@@ -151,7 +161,7 @@ var LINKS = {
   luanne: 'https://wa.me/27712246550',
   johan: 'https://wa.me/27740478134'
 };
-var APP_VERSION = '1.6';
+var APP_VERSION = '1.7';
 
 /* ========== tiny helpers ========== */
 function h(tag, props) {
@@ -268,7 +278,7 @@ function route() {
   if (!logged && r !== 'login' && r !== 'adminlogin') { r = 'login'; }
   if (logged) {
     if (S.role === 'A' && !/^admin/.test(r)) r = 'admin/leads';
-    if (S.role === 'C' && !/^(home|products|leads)$/.test(r)) r = 'home';
+    if (S.role === 'C' && !/^(home|products|leads|newlead)$/.test(r)) r = 'home';
   }
   if (location.hash !== '#' + r) { history.replaceState(null, '', '#' + r); }
   var key = r + '|' + (S.token || '');   // a login sets the hash AND calls route(): draw once, not twice
@@ -283,6 +293,7 @@ function route() {
   if (r === 'home') return viewHome(v, id);
   if (r === 'products' || r === 'admin/products') return viewProducts(v, id);
   if (r === 'leads') return viewLeads(v, id);
+  if (r === 'newlead') return viewNewLead(v, id);
   if (r === 'admin/leads') return viewAdminLeads(v, id);
   if (r === 'admin/news') return viewAdminNews(v, id);
   if (r === 'admin/tools') return viewAdminTools(v, id);
@@ -393,7 +404,7 @@ function viewHome(v, id) {
   v.appendChild(h('div', { class: 'tiles' },
     tile('box', 'Products', 'Ads to copy and share', null, function () { location.hash = '#products'; }),
     tile('list', 'Back office', 'Your leads and invoices', null, function () { location.hash = '#leads'; }),
-    tile('form', 'Register your lead', 'Opens the lead form', LINKS.lead),
+    tile('form', 'Register your lead', 'Add a new client lead', null, function () { location.hash = '#newlead'; }),
     tile('cam', 'Product photos', 'Opens the photo folders', LINKS.photos),
     tile('play', 'Training video', 'How the portal works', LINKS.training),
     tile('dl', 'Download prospectus', 'Full stock list', LINKS.prospectus)));
@@ -621,6 +632,98 @@ function viewProducts(v, id) {
   load();
 }
 
+/* ========== register a lead (native in the app; same columns and emails as the Google Form) ========== */
+function viewNewLead(v, id) {
+  var products = [], chosen = '', busy = false;
+  var body = h('div', { class: 'spin' }, 'Loading products...');
+  v.appendChild(h('h2', { text: 'Register a lead', style: 'margin-top:6px' }));
+  v.appendChild(body);
+  v.appendChild(h('div', { class: 'muted small', style: 'text-align:center;margin:14px 0' }, 'Problem? ',
+    h('a', { href: LINKS.lead, target: '_blank', rel: 'noopener noreferrer' }, 'Use the Google Form instead')));
+
+  function failBox(msg) {
+    clear(body); body.className = '';
+    body.appendChild(h('div', { class: 'card' }, h('div', { class: 'bad', text: msg }),
+      h('div', { class: 'row', style: 'margin-top:12px' },
+        h('button', { class: 'btn', onclick: load }, 'Try again'),
+        h('a', { class: 'btn gold', href: LINKS.lead, target: '_blank', rel: 'noopener noreferrer' }, 'Use the Google Form'))));
+  }
+  function load() {
+    clear(body); body.className = 'spin'; body.textContent = 'Loading products...';
+    api('leadProducts').then(function (r) {
+      if (id !== viewId) return;
+      if (r && r.error === 'Unknown request.') { failBox('Registering a lead in the app is not switched on yet. Please use the Google Form for now.'); return; }
+      if (!r || r.success === false || !Array.isArray(r.products)) { failBox((r && (r.error || r.message)) || 'Could not load the product list.'); return; }
+      var isOther = function (p) { return String(p).trim().toUpperCase() === 'OTHER'; };
+      products = r.products.filter(function (p) { return !isOther(p); }).concat(r.products.filter(isOther));
+      draw();
+    });
+  }
+  function draw() {
+    clear(body); body.className = '';
+    var search = h('input', { class: 'in', type: 'search', placeholder: 'Type to search, for example: volvo 2019', autocomplete: 'off' });
+    var chosenBox = h('div', { class: 'chosen muted' }, 'Nothing chosen yet');
+    var pick = h('div', { class: 'pickbox' });
+    var nameIn = h('input', { class: 'in', placeholder: 'Client name', maxlength: '100', autocomplete: 'off' });
+    var phoneIn = h('input', { class: 'in', type: 'tel', inputmode: 'tel', placeholder: 'Client phone number', maxlength: '20', autocomplete: 'off' });
+    var commIn = h('textarea', { class: 'in', rows: '3', maxlength: '1000', style: 'min-height:84px' });
+    var err = h('div', { class: 'err' });
+    var go = h('button', { class: 'btn gold block', style: 'margin-top:6px' }, 'Register lead');
+
+    function drawList() {
+      var words = normSp(search.value).trim().split(' ').filter(function (w) { return w; });
+      clear(pick);
+      var shown = 0;
+      products.forEach(function (name) {
+        var hay = normSp(name);
+        if (!words.every(function (w) { return hay.indexOf(w) !== -1; })) return;
+        shown++;
+        pick.appendChild(h('div', { class: 'opt' + (name === chosen ? ' on' : ''), text: name, onclick: function () {
+          chosen = name; chosenBox.textContent = name; chosenBox.className = 'chosen picked'; drawList();
+        } }));
+      });
+      if (!shown) pick.appendChild(h('div', { class: 'none' }, 'No product found. If we do not have it on the list, choose OTHER.'));
+    }
+    search.addEventListener('input', drawList);
+
+    function done() {
+      clear(body);
+      body.appendChild(h('div', { class: 'card', style: 'text-align:center;padding:24px 16px' },
+        h('div', { class: 'ok', style: 'font-size:19px;font-weight:800' }, 'Lead registered'),
+        h('div', { class: 'muted', style: 'margin:8px 0 16px' }, 'Thank you. We have received your lead and will be in touch as it progresses.'),
+        h('div', { class: 'row' },
+          h('button', { class: 'btn', onclick: function () { chosen = ''; draw(); } }, 'Register another'),
+          h('button', { class: 'btn gold', onclick: function () { location.hash = '#leads'; } }, 'Back office'))));
+    }
+    go.addEventListener('click', function () {
+      if (busy) return;
+      err.textContent = '';
+      var nm = nameIn.value.trim(), ph = phoneIn.value.trim(), cm = commIn.value.trim();
+      if (!chosen) { err.textContent = 'Please choose the product.'; return; }
+      if (nm.length < 2) { err.textContent = 'Please enter the client name.'; return; }
+      if (!ph) { err.textContent = 'Please enter the client phone number.'; return; }
+      busy = true; go.disabled = true; go.textContent = 'Registering...';
+      api('submitLead', { product: chosen, name: nm, phone: ph, comments: cm }).then(function (r) {
+        busy = false;
+        if (id !== viewId) return;
+        if (r && r.success) { done(); return; }
+        err.textContent = (r && r.offline) ? 'No connection. Please check your Back office before you try again, in case the lead went through.'
+          : ((r && (r.message || r.error)) || 'Could not register the lead. Please try again, or use the Google Form.');
+        go.disabled = false; go.textContent = 'Register lead';
+      });
+    });
+
+    body.appendChild(h('div', { class: 'card' },
+      h('label', { class: 'l', style: 'margin-top:0' }, 'CHOOSE THE PRODUCT'), chosenBox, h('div', { style: 'height:8px' }), search, pick,
+      h('label', { class: 'l' }, 'CLIENT NAME'), nameIn,
+      h('label', { class: 'l' }, 'CLIENT PHONE NUMBER'), phoneIn,
+      h('label', { class: 'l' }, 'COMMENTS, ASK THE CLIENT: "ARE YOU READY TO BUY AND WILL YOU BE ABLE TO VIEW THE PRODUCT." (optional)'), commIn,
+      err, go));
+    drawList();
+  }
+  load();
+}
+
 /* ========== leads: contractor ========== */
 function findKey(o, re) { var ks = Object.keys(o); for (var i = 0; i < ks.length; i++) if (re.test(ks[i])) return ks[i]; return null; }
 function leadView(l) {
@@ -642,7 +745,9 @@ function kvRows(pairs) {
 }
 function viewLeads(v, id) {
   var body = h('div', { class: 'spin' }, 'Loading your leads...');
-  v.appendChild(h('h2', { text: 'Back office', style: 'margin-top:6px' })); v.appendChild(body);
+  v.appendChild(h('h2', { text: 'Back office', style: 'margin-top:6px' }));
+  v.appendChild(h('button', { class: 'btn gold block', style: 'margin-bottom:12px', onclick: function () { location.hash = '#newlead'; } }, icon('form'), 'Register a new lead'));
+  v.appendChild(body);
   var filter = 'All';
   function load() {
     clear(body); body.className = 'spin'; body.textContent = 'Loading your leads...';
