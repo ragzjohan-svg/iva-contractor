@@ -151,7 +151,7 @@ var LINKS = {
   luanne: 'https://wa.me/27712246550',
   johan: 'https://wa.me/27740478134'
 };
-var APP_VERSION = '1.5';
+var APP_VERSION = '1.6';
 
 /* ========== tiny helpers ========== */
 function h(tag, props) {
@@ -535,7 +535,7 @@ function viewProducts(v, id) {
   var wrap = h('div', { class: 'spin' }, 'Loading products...');
   var search = h('input', { class: 'in', type: 'search', placeholder: 'Search, for example: mercedes 2646' });
   var chips = h('div', { class: 'chips' });
-  var cat = 'All', prov = 'All', town = 'All', all = [], provChips = h('div', { class: 'chips' }), townChips = h('div', { class: 'chips' }), info = h('div'), count = h('div', { class: 'muted small', style: 'margin:0 2px 10px' }), list = h('div');
+  var cat = 'All', prov = 'All', town = 'All', all = [], provChips = h('div', { style: 'margin-bottom:10px' }), townChips = h('div', { style: 'margin-bottom:10px' }), info = h('div'), count = h('div', { class: 'muted small', style: 'margin:0 2px 10px' }), list = h('div');
   ['All', 'Trucks', 'Trailers', 'Machinery', 'Other'].forEach(function (c) {
     var b = h('button', { class: 'chip' + (c === 'All' ? ' on' : ''), onclick: function () { cat = c; chips.querySelectorAll('.chip').forEach(function (x) { x.classList.toggle('on', x.textContent === c); }); render(); } }, c);
     chips.appendChild(b);
@@ -544,11 +544,12 @@ function viewProducts(v, id) {
   v.appendChild(h('h2', { text: 'Products', style: 'margin-top:6px' }));
   v.appendChild(info); v.appendChild(wrap);
 
-  function chipRow(box, items, current, pick) {
+  function dropRow(box, items, current, pick) {
     clear(box);
-    items.forEach(function (it) {
-      box.appendChild(h('button', { class: 'chip' + (it[0] === current ? ' on' : ''), onclick: function () { pick(it[0]); } }, it[1]));
-    });
+    var sel = h('select', { class: 'sel', 'aria-label': 'Filter', style: 'width:100%;min-height:46px;font-size:16px' },
+      items.map(function (it) { return h('option', { value: it[0], selected: it[0] === current ? true : null, text: it[1] }); }));
+    sel.addEventListener('change', function () { pick(sel.value); });
+    box.appendChild(sel);
   }
   function render() {
     var words = normSp(search.value).trim().split(' ').filter(function (w) { return w; });
@@ -556,10 +557,10 @@ function viewProducts(v, id) {
     var base = all.filter(function (p) { return (cat === 'All' || p.cat === cat) && words.every(function (w) { return p.hay.indexOf(w) !== -1; }); });
     var pc = {}, unk = 0;
     base.forEach(function (p) { if (p.loc.prov) pc[p.loc.prov] = (pc[p.loc.prov] || 0) + 1; else unk++; });
-    var pItems = [['All', 'All provinces (' + base.length + ')']];
-    PROV_NAMES.forEach(function (n) { if (pc[n] || n === prov) pItems.push([n, n + ' (' + (pc[n] || 0) + ')']); });
+    var pItems = [['All', 'All provinces (' + base.length + ')']];   // a drop-down, not buttons
+    PROV_NAMES.forEach(function (n) { pItems.push([n, n + ' (' + (pc[n] || 0) + ')']); });   // all nine provinces are always in the list
     if (unk || prov === 'Unknown') pItems.push(['Unknown', 'Other / not stated (' + unk + ')']);
-    chipRow(provChips, pItems, prov, function (v) { prov = v; town = 'All'; render(); });
+    dropRow(provChips, pItems, prov, function (v) { prov = v; town = 'All'; render(); });
     var inProv = base.filter(function (p) { return prov === 'All' || (prov === 'Unknown' ? !p.loc.prov : p.loc.prov === prov); });
     var tc = {};
     inProv.forEach(function (p) { if (p.loc.town) tc[p.loc.town] = (tc[p.loc.town] || 0) + 1; });
@@ -567,7 +568,7 @@ function viewProducts(v, id) {
     if (prov !== 'All' && prov !== 'Unknown' && tNames.length) {
       var tItems = [['All', 'All towns']].concat(tNames.map(function (n) { return [n, n + ' (' + tc[n] + ')']; }));
       if (town !== 'All' && !tc[town]) tItems.push([town, town + ' (0)']);
-      chipRow(townChips, tItems, town, function (v) { town = v; render(); });
+      dropRow(townChips, tItems, town, function (v) { town = v; render(); });
       townChips.style.display = '';
     } else { townChips.style.display = 'none'; clear(townChips); town = 'All'; }
     var rows = inProv.filter(function (p) { return town === 'All' || p.loc.town === town; });
