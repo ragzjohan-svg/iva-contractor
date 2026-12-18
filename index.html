@@ -151,7 +151,7 @@ var LINKS = {
   luanne: 'https://wa.me/27712246550',
   johan: 'https://wa.me/27740478134'
 };
-var APP_VERSION = '1.4';
+var APP_VERSION = '1.5';
 
 /* ========== tiny helpers ========== */
 function h(tag, props) {
@@ -448,6 +448,56 @@ function splitCommission(text) {
   if (!isFinite(amount) || amount <= 0) amount = 0;
   return { line: lines[i].trim(), amount: amount, ad: lines.slice(i + 1).join('\n').replace(/^\s+/, '') };
 }
+/* ---- Province and town of an ad (read from the ad text; the ad itself is never changed) ---- */
+var PROV_NAMES = ['Western Cape', 'Eastern Cape', 'Northern Cape', 'North West', 'KwaZulu-Natal', 'Free State', 'Gauteng', 'Limpopo', 'Mpumalanga'];
+var PROV_FIND = [
+  ['Western Cape', ['western cape', 'wes kaap']], ['Eastern Cape', ['eastern cape', 'oos kaap']], ['Northern Cape', ['northern cape', 'noord kaap']],
+  ['North West', ['north west', 'northwest', 'noordwes']], ['KwaZulu-Natal', ['kwazulu natal', 'kwa zulu natal', 'kzn']],
+  ['Free State', ['free state', 'vrystaat']], ['Gauteng', ['gauteng']], ['Limpopo', ['limpopo']], ['Mpumalanga', ['mpumalanga']]
+];
+var TOWN_LIST = {
+  'Western Cape': 'Cape Town,Stellenbosch,Paarl,Worcester,Swellendam,Caledon,Malmesbury,Bellville,Brackenfell,Durbanville,Mossel Bay,Oudtshoorn,Riversdale,Hermanus,Wellington,Robertson,Montagu,Ceres,Vredenburg,Saldanha,Atlantis,Epping,Montague Gardens,Kuils River,Strand,Somerset West,Knysna,Plettenberg Bay,Beaufort West,Laingsburg,Bredasdorp,Villiersdorp,Grabouw,Piketberg,Citrusdal,Vredendal,Lutzville,Heidelberg WC,Albertinia,Ladismith,Prince Albert,Goodwood,Parow,Milnerton,Blackheath,Philippi,Mitchells Plain,Gordons Bay,Tulbagh,Riebeek',
+  'Gauteng': 'Johannesburg,Pretoria,Centurion,Midrand,Sandton,Randburg,Roodepoort,Krugersdorp,Boksburg,Germiston,Benoni,Kempton Park,Alberton,Brakpan,Vereeniging,Vanderbijlpark,Meyerton,Edenvale,Isando,Wadeville,Nigel,Randfontein,Westonaria,Soweto,Tembisa,Olifantsfontein,Silverton,Rosslyn,Bronkhorstspruit,Cullinan,Heidelberg GP,Springs,Elandsfontein,Jet Park,Spartan,Halfway House,Fourways,Lenasia,Carletonville,Ekurhuleni,Tshwane',
+  'KwaZulu-Natal': 'Durban,Pietermaritzburg,Richards Bay,Newcastle,Ladysmith,Pinetown,Umhlanga,Empangeni,Port Shepstone,Estcourt,Vryheid,Westmead,Isipingo,Amanzimtoti,Ballito,Stanger,Kokstad,Dundee,Pongola,Mtubatuba,Hammarsdale,Jacobs,Cato Ridge,Howick,Eshowe',
+  'Eastern Cape': 'Port Elizabeth,Gqeberha,East London,Mthatha,Queenstown,Komani,Uitenhage,Kariega,Jeffreys Bay,Grahamstown,Makhanda,Aliwal North,Cradock,Humansdorp,Graaff Reinet,Fort Beaufort,Butterworth,Bhisho,King Williams Town,Kirkwood,Addo,Despatch,Struandale,Coega',
+  'Free State': 'Bloemfontein,Welkom,Kroonstad,Bethlehem,Sasolburg,Parys,Harrismith,Virginia,Odendaalsrus,Ficksburg,Heilbron,Frankfort,Bothaville,Winburg,Senekal,Trompsburg,Reddersburg,Phuthaditjhaba',
+  'Limpopo': 'Polokwane,Tzaneen,Musina,Louis Trichardt,Makhado,Mokopane,Thohoyandou,Phalaborwa,Lephalale,Bela Bela,Warmbaths,Modimolle,Nylstroom,Groblersdal,Burgersfort,Marble Hall,Giyani,Hoedspruit,Mookgophong,Naboomspruit',
+  'Mpumalanga': 'Nelspruit,Mbombela,Witbank,eMalahleni,Secunda,Ermelo,Standerton,Bethal,Hazyview,Lydenburg,Mashishing,Kriel,Delmas,Komatipoort,Barberton,Middelburg MP,Piet Retief,Evander,Leandra,Machadodorp,White River,Sabie,Graskop,Emalahleni,Kinross',
+  'North West': 'Rustenburg,Klerksdorp,Potchefstroom,Mahikeng,Mafikeng,Brits,Lichtenburg,Vryburg,Hartbeespoort,Zeerust,Orkney,Stilfontein,Wolmaransstad,Coligny,Ventersdorp,Marikana,Mogwase,Madibeng,Schweizer Reneke,Ottosdal',
+  'Northern Cape': 'Kimberley,Upington,Springbok,Kathu,Kuruman,De Aar,Postmasburg,Sishen,Calvinia,Prieska,Hotazel,Pofadder,Colesberg,Carnarvon,Britstown,Douglas,Barkly West,Warrenton,Danielskuil,Okiep,Namakwa,Alexander Bay,Kleinzee,Sutherland,Hopetown,Victoria West,Noupoort,Richmond NC'
+};
+/* names that are also ordinary words (leaf springs, a strand of wire...) count only when written on the location line */
+var PIN_ONLY = ['springs', 'strand', 'spartan', 'jacobs', 'despatch', 'virginia', 'douglas', 'sutherland', 'atlantis', 'epping', 'brits', 'howick', 'orkney', 'dundee', 'newcastle', 'addo', 'delmas', 'parys', 'richmond', 'kinross', 'sabie', 'jet park', 'philippi', 'blackheath'];
+var TOWNS = [];
+Object.keys(TOWN_LIST).forEach(function (p) {
+  TOWN_LIST[p].split(',').forEach(function (t) {
+    var label = t.replace(/ (WC|GP|MP|NC)$/, '');
+    var k = label.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+    TOWNS.push({ label: label, key: ' ' + k + ' ', prov: p, pinOnly: PIN_ONLY.indexOf(k) !== -1 });
+  });
+});
+function normSp(s) { return ' ' + String(s == null ? '' : s).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim() + ' '; }
+function firstProv(n) {
+  var best = null, at = 1e9;
+  PROV_FIND.forEach(function (p) { p[1].forEach(function (k) { var i = n.indexOf(' ' + k + ' '); if (i !== -1 && i < at) { at = i; best = p[0]; } }); });
+  return best;
+}
+function firstTown(n, pinLine) {
+  var best = null, at = 1e9;
+  TOWNS.forEach(function (t) { if (t.pinOnly && !pinLine) return; var i = n.indexOf(t.key); if (i !== -1 && i < at) { at = i; best = t; } });
+  return best;
+}
+/* Looks at the line with the pin (the location line) first, then at the whole ad. Returns { prov, town } (either may be ''). */
+function detectLoc(text) {
+  text = String(text == null ? '' : text);
+  var pin = text.split(/\r?\n/).filter(function (l) { return l.indexOf('\uD83D\uDCCD') !== -1; }).join(' ');
+  var np = pin ? normSp(pin) : '', nw = normSp(text);
+  var prov = (np && firstProv(np)) || firstProv(nw) || '';
+  var t = (np && firstTown(np, true)) || firstTown(nw, false);
+  if (t && prov && t.prov !== prov) t = null;      // a town that belongs to another province is ignored
+  if (t && !prov) prov = t.prov;
+  return { prov: prov, town: t ? t.label : '' };
+}
 function okPhoto(u) { return /^https:\/\/lh3\.googleusercontent\.com\/d\/[A-Za-z0-9_-]{20,}$/.test(String(u)); }
 var dlCount = 0;
 function downloadPoster(url, btn) {
@@ -483,9 +533,9 @@ function openLightbox(url) {
 }
 function viewProducts(v, id) {
   var wrap = h('div', { class: 'spin' }, 'Loading products...');
-  var search = h('input', { class: 'in', type: 'search', placeholder: 'Search products...' });
+  var search = h('input', { class: 'in', type: 'search', placeholder: 'Search, for example: mercedes 2646' });
   var chips = h('div', { class: 'chips' });
-  var cat = 'All', all = [], info = h('div'), count = h('div', { class: 'muted small', style: 'margin:0 2px 10px' }), list = h('div');
+  var cat = 'All', prov = 'All', town = 'All', all = [], provChips = h('div', { class: 'chips' }), townChips = h('div', { class: 'chips' }), info = h('div'), count = h('div', { class: 'muted small', style: 'margin:0 2px 10px' }), list = h('div');
   ['All', 'Trucks', 'Trailers', 'Machinery', 'Other'].forEach(function (c) {
     var b = h('button', { class: 'chip' + (c === 'All' ? ' on' : ''), onclick: function () { cat = c; chips.querySelectorAll('.chip').forEach(function (x) { x.classList.toggle('on', x.textContent === c); }); render(); } }, c);
     chips.appendChild(b);
@@ -494,9 +544,33 @@ function viewProducts(v, id) {
   v.appendChild(h('h2', { text: 'Products', style: 'margin-top:6px' }));
   v.appendChild(info); v.appendChild(wrap);
 
+  function chipRow(box, items, current, pick) {
+    clear(box);
+    items.forEach(function (it) {
+      box.appendChild(h('button', { class: 'chip' + (it[0] === current ? ' on' : ''), onclick: function () { pick(it[0]); } }, it[1]));
+    });
+  }
   function render() {
-    var q = search.value.toLowerCase().trim();
-    var rows = all.filter(function (p) { return (cat === 'All' || p.cat === cat) && (!q || p.ad.toLowerCase().indexOf(q) !== -1); });
+    var words = normSp(search.value).trim().split(' ').filter(function (w) { return w; });
+    /* every word typed must appear somewhere in the ad, in any order */
+    var base = all.filter(function (p) { return (cat === 'All' || p.cat === cat) && words.every(function (w) { return p.hay.indexOf(w) !== -1; }); });
+    var pc = {}, unk = 0;
+    base.forEach(function (p) { if (p.loc.prov) pc[p.loc.prov] = (pc[p.loc.prov] || 0) + 1; else unk++; });
+    var pItems = [['All', 'All provinces (' + base.length + ')']];
+    PROV_NAMES.forEach(function (n) { if (pc[n] || n === prov) pItems.push([n, n + ' (' + (pc[n] || 0) + ')']); });
+    if (unk || prov === 'Unknown') pItems.push(['Unknown', 'Other / not stated (' + unk + ')']);
+    chipRow(provChips, pItems, prov, function (v) { prov = v; town = 'All'; render(); });
+    var inProv = base.filter(function (p) { return prov === 'All' || (prov === 'Unknown' ? !p.loc.prov : p.loc.prov === prov); });
+    var tc = {};
+    inProv.forEach(function (p) { if (p.loc.town) tc[p.loc.town] = (tc[p.loc.town] || 0) + 1; });
+    var tNames = Object.keys(tc).sort();
+    if (prov !== 'All' && prov !== 'Unknown' && tNames.length) {
+      var tItems = [['All', 'All towns']].concat(tNames.map(function (n) { return [n, n + ' (' + tc[n] + ')']; }));
+      if (town !== 'All' && !tc[town]) tItems.push([town, town + ' (0)']);
+      chipRow(townChips, tItems, town, function (v) { town = v; render(); });
+      townChips.style.display = '';
+    } else { townChips.style.display = 'none'; clear(townChips); town = 'All'; }
+    var rows = inProv.filter(function (p) { return town === 'All' || p.loc.town === town; });
     count.textContent = rows.length + ' of ' + all.length + ' products';
     clear(list);
     if (!rows.length) list.appendChild(h('div', { class: 'card muted', style: 'text-align:center' }, 'No products match your search.'));
@@ -537,9 +611,9 @@ function viewProducts(v, id) {
         return;
       }
       if (r.adminView && r.siteStatus !== 'live') info.appendChild(h('div', { class: 'hint' }, 'Admin view: contractors cannot see these right now because the site status is "' + (r.siteStatus || 'unknown') + '".'));
-      all = (r.products || []).map(function (p) { p.comm = splitCommission(p.text); p.ad = p.comm.ad; p.cat = detectCat(p.ad); return p; });
+      all = (r.products || []).map(function (p) { p.comm = splitCommission(p.text); p.ad = p.comm.ad; p.cat = detectCat(p.ad); p.loc = detectLoc(p.ad); p.hay = normSp(p.ad + ' ' + p.loc.prov + ' ' + p.loc.town); return p; });
       if (!all.length) { wrap.appendChild(h('div', { class: 'card muted', style: 'text-align:center' }, 'No products available right now.')); return; }
-      wrap.appendChild(search); wrap.appendChild(h('div', { style: 'height:10px' })); wrap.appendChild(chips); wrap.appendChild(count); wrap.appendChild(list);
+      wrap.appendChild(search); wrap.appendChild(h('div', { style: 'height:10px' })); wrap.appendChild(provChips); wrap.appendChild(townChips); wrap.appendChild(chips); wrap.appendChild(count); wrap.appendChild(list);
       render();
     });
   }
